@@ -1,0 +1,17 @@
+# ShellCheck configuration file
+# https://www.shellcheck.net/wiki/Ignore
+
+# Set shell to bash
+shell=bash
+
+# Enable all optional checks
+enable=all
+
+# Disable specific checks if needed
+# disable=SC2034  # Unused variables
+
+# Source external files
+# source=./lib/functions.sh
+
+# External sources
+# external-sources=true

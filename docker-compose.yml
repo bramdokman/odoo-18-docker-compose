@@ -1,36 +1,125 @@
-version: '2'
+version: '3.8'
+
+# Network configuration
+networks:
+  odoo-network:
+    driver: bridge
+    name: odoo_network
+
+# Volume configuration
+volumes:
+  odoo-db-data:
+    driver: local
+    name: odoo_postgres_data
+  odoo-data:
+    driver: local
+    name: odoo_data
+
 services:
+  # PostgreSQL Database Service
   db:
     image: postgres:17
-    user: root
+    container_name: odoo_postgres
+    restart: unless-stopped
     environment:
       - POSTGRES_USER=odoo
-      - POSTGRES_PASSWORD=odoo18@2024
+      - POSTGRES_PASSWORD=odoo18@2024  # Consider using Docker secrets in production
       - POSTGRES_DB=postgres
-    restart: always             # run as a service
+      - POSTGRES_INITDB_ARGS=--encoding=UTF8 --locale=C
+      # Performance tuning (adjust based on your system)
+      - POSTGRES_MAX_CONNECTIONS=200
+      - POSTGRES_SHARED_BUFFERS=256MB
     volumes:
-        - ./postgresql:/var/lib/postgresql/data
+      - ./postgresql:/var/lib/postgresql/data:rw
+      # Alternative: Use named volume for better portability
+      # - odoo-db-data:/var/lib/postgresql/data:rw
+    networks:
+      - odoo-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U odoo"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
+    # Resource limits (adjust based on your system)
+    deploy:
+      resources:
+        limits:
+          cpus: '2'
+          memory: 2G
+        reservations:
+          cpus: '0.5'
+          memory: 512M
+    # Security: Run as non-root user
+    # user: "999:999"  # PostgreSQL user ID
 
+  # Odoo Application Service
   odoo18:
     image: odoo:18
-    user: root
+    container_name: odoo_app
     depends_on:
-      - db
+      db:
+        condition: service_healthy
+    restart: unless-stopped
     ports:
-      - "10018:8069"
-      - "20018:8072" # live chat
-    tty: true
-    command: --
+      - "10018:8069"  # Web interface
+      - "20018:8072"  # Live chat/websocket
     environment:
+      # Database configuration
       - HOST=db
       - USER=odoo
-      - PASSWORD=odoo18@2024
+      - PASSWORD=odoo18@2024  # Consider using Docker secrets in production
+      # Python packages
       - PIP_BREAK_SYSTEM_PACKAGES=1
+      # Performance settings
+      - WORKERS=2  # Adjust based on CPU cores
+      - MAX_CRON_THREADS=1
+      - LIMIT_MEMORY_SOFT=2147483648  # 2GB
+      - LIMIT_MEMORY_HARD=2684354560  # 2.5GB
+      # Logging
+      - LOG_LEVEL=info
     volumes:
-      #- /etc/timezone:/etc/timezone:ro
-      #- /etc/localtime:/etc/localtime:ro
-      - ./entrypoint.sh:/entrypoint.sh
-      - ./addons:/mnt/extra-addons
-      - ./etc:/etc/odoo
-    restart: always             # run as a service
-    
+      # Timezone configuration (uncomment if needed)
+      # - /etc/timezone:/etc/timezone:ro
+      # - /etc/localtime:/etc/localtime:ro
+
+      # Custom entrypoint
+      - ./entrypoint.sh:/entrypoint.sh:ro
+
+      # Addons directory
+      - ./addons:/mnt/extra-addons:rw
+
+      # Configuration directory
+      - ./etc:/etc/odoo:ro
+
+      # Data persistence (uncomment for named volume)
+      # - odoo-data:/var/lib/odoo:rw
+    networks:
+      - odoo-network
+    # Security: Run as non-root user
+    # user: "101:101"  # Odoo user ID
+    tty: true
+    stdin_open: true
+    command: ["--dev=all"]  # Development mode, remove in production
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:8069/web/health || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+    # Resource limits (adjust based on your system)
+    deploy:
+      resources:
+        limits:
+          cpus: '4'
+          memory: 4G
+        reservations:
+          cpus: '1'
+          memory: 1G
+    # Logging configuration
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+        compress: "true"
