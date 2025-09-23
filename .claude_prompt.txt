@@ -1,0 +1,28 @@
+Please complete the following task in the current directory:
+
+Task ID: 55ebc609
+Title: Bash Best Practices - odoo-18-docker-compose
+
+# Task: Bash Best Practices - odoo-18-docker-compose
+
+## Description
+Refactor scripts to follow bash best practices
+
+## Requirements
+- Add set -euo pipefail
+- Quote variables
+- Add functions
+- Improve error messages
+
+
+Instructions:
+1. Analyze the codebase to understand the current structure
+2. Implement ALL requirements listed above
+3. Create or modify files as needed
+4. Ensure your changes are working correctly
+5. Use git to commit your changes with a descriptive message
+
+IMPORTANT: You must ACTUALLY implement the changes - create files, write code, make modifications. Do NOT just analyze or describe what should be done. Take real actions using your tools.
+
+Current directory: /tmp/aca-workspaces/55ebc609_288dc2b8/odoo-18-docker-compose
+Branch: aca/55ebc609
