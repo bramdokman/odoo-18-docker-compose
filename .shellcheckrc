@@ -1,0 +1,16 @@
+# ShellCheck configuration file
+# https://www.shellcheck.net/wiki/Ignore
+
+# Enable all optional checks
+enable=all
+
+# Disable specific checks that may not apply
+# SC2086: Double quote to prevent globbing (disabled where needed with inline comments)
+# SC1091: Not following sourced files (for files that may not exist during linting)
+
+# Set shell if not specified
+shell=bash
+
+# Minimum severity to report
+# error, warning, info, style
+severity=warning

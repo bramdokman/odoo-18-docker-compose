@@ -1,0 +1,57 @@
+name: ShellCheck
+
+on:
+  push:
+    branches: [ main, master, develop ]
+    paths:
+      - '**.sh'
+      - '.github/workflows/shellcheck.yml'
+      - '.shellcheckrc'
+  pull_request:
+    branches: [ main, master, develop ]
+    paths:
+      - '**.sh'
+      - '.github/workflows/shellcheck.yml'
+      - '.shellcheckrc'
+  workflow_dispatch:
+
+jobs:
+  shellcheck:
+    name: ShellCheck Analysis
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v3
+
+    - name: Install ShellCheck
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y shellcheck
+
+    - name: Print ShellCheck version
+      run: shellcheck --version
+
+    - name: Run ShellCheck on all shell scripts
+      run: |
+        echo "Scanning for shell scripts..."
+        find . -type f \( -name "*.sh" -o -name "*.bash" \) -print0 | \
+        while IFS= read -r -d '' file; do
+          echo "Checking: $file"
+          shellcheck "$file" || exit_code=$?
+        done
+
+        # Check files with bash shebang but no .sh extension
+        grep -r -l '^#!/.*bash' . --exclude-dir=.git --exclude-dir=node_modules --exclude="*.sh" | \
+        while IFS= read -r file; do
+          echo "Checking: $file"
+          shellcheck "$file" || exit_code=$?
+        done
+
+        exit ${exit_code:-0}
+
+    - name: ShellCheck Summary
+      if: always()
+      run: |
+        echo "ShellCheck analysis completed."
+        echo "All shell scripts have been checked for common issues."
