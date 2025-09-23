@@ -1,0 +1,1 @@
+"""Test suite for odoo-18-docker-compose project."""

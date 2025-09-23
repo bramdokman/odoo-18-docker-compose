@@ -1,0 +1,1 @@
+"""Integration tests for odoo-18-docker-compose."""

@@ -1,0 +1,1 @@
+"""Unit tests for odoo-18-docker-compose."""
