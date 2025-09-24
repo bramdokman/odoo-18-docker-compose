@@ -1,0 +1,14 @@
+Task Completed: Bash Best Practices - odoo-18-docker-compose
+Worker: worker_0_48479
+Requirements:
+# Task: Bash Best Practices - odoo-18-docker-compose
+
+## Description
+Refactor scripts to follow bash best practices
+
+## Requirements
+- Add set -euo pipefail
+- Quote variables
+- Add functions
+- Improve error messages
+
