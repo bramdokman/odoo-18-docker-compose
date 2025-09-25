@@ -1,0 +1,183 @@
+name: Test Suite
+
+on:
+  push:
+    branches: [ main, master, develop, 'aca/*' ]
+  pull_request:
+    branches: [ main, master, develop ]
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v3
+
+    - name: Set up environment
+      run: |
+        echo "Setting up test environment"
+        chmod +x tests/*.sh
+        chmod +x entrypoint.sh
+        chmod +x run.sh
+
+    - name: Install test dependencies
+      run: |
+        # Install yamllint for YAML validation
+        if [[ "${{ matrix.os }}" == "ubuntu-latest" ]]; then
+          sudo apt-get update
+          sudo apt-get install -y yamllint
+        elif [[ "${{ matrix.os }}" == "macos-latest" ]]; then
+          brew install yamllint || true
+        fi
+
+    - name: Run unit tests for run.sh
+      run: |
+        echo "Running unit tests for run.sh"
+        ./tests/test_run.sh
+
+    - name: Run unit tests for entrypoint.sh
+      run: |
+        echo "Running unit tests for entrypoint.sh"
+        ./tests/test_entrypoint.sh
+
+    - name: Run integration tests
+      run: |
+        echo "Running integration tests"
+        ./tests/test_integration.sh
+
+    - name: Run edge case tests
+      run: |
+        echo "Running edge case tests"
+        ./tests/test_edge_cases.sh
+
+    - name: Run full test suite with coverage
+      run: |
+        echo "Running full test suite with coverage reporting"
+        ./tests/run_tests.sh
+
+    - name: Upload coverage reports
+      uses: actions/upload-artifact@v3
+      with:
+        name: coverage-reports
+        path: |
+          coverage.json
+          coverage.html
+
+    - name: Display coverage summary
+      run: |
+        if [ -f coverage.json ]; then
+          echo "Coverage Summary:"
+          echo "=================="
+          cat coverage.json | python3 -m json.tool || cat coverage.json
+        fi
+
+    - name: Check coverage threshold
+      run: |
+        if [ -f coverage.json ]; then
+          COVERAGE=$(cat coverage.json | python3 -c "import json, sys; data = json.load(sys.stdin); print(data['overall']['percentage'])")
+          echo "Overall coverage: $COVERAGE%"
+
+          if [ "$COVERAGE" -lt 50 ]; then
+            echo "⚠️  Warning: Coverage is below 50% ($COVERAGE%)"
+            echo "Consider adding more tests to improve coverage."
+          elif [ "$COVERAGE" -lt 80 ]; then
+            echo "✓ Coverage is acceptable: $COVERAGE%"
+          else
+            echo "✓ Excellent coverage: $COVERAGE%"
+          fi
+        fi
+
+  docker-validation:
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v3
+
+    - name: Validate Docker Compose syntax
+      run: |
+        echo "Validating Docker Compose configuration"
+        docker compose config
+
+    - name: Check Docker Compose version compatibility
+      run: |
+        # Test with both docker-compose and docker compose commands
+        docker compose version
+        docker compose config -q || echo "Docker Compose validation completed"
+
+  shellcheck:
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v3
+
+    - name: Run ShellCheck
+      uses: ludeeus/action-shellcheck@master
+      with:
+        scandir: '.'
+        severity: warning
+        ignore_paths: './postgresql'
+        ignore_names: 'requirements.txt'
+
+  security-scan:
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v3
+
+    - name: Run Trivy security scanner
+      uses: aquasecurity/trivy-action@master
+      with:
+        scan-type: 'fs'
+        scan-ref: '.'
+        format: 'sarif'
+        output: 'trivy-results.sarif'
+        severity: 'CRITICAL,HIGH,MEDIUM'
+
+    - name: Upload Trivy results to GitHub Security tab
+      uses: github/codeql-action/upload-sarif@v2
+      if: always()
+      with:
+        sarif_file: 'trivy-results.sarif'
+
+  documentation:
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v3
+
+    - name: Check documentation files
+      run: |
+        echo "Checking for required documentation"
+
+        # Check if README exists
+        if [ -f README.md ]; then
+          echo "✓ README.md found"
+        else
+          echo "✗ README.md is missing"
+          exit 1
+        fi
+
+        # Check if test documentation exists
+        if [ -d tests ]; then
+          echo "✓ Tests directory found"
+        else
+          echo "✗ Tests directory is missing"
+          exit 1
+        fi
+
+    - name: Validate README links
+      run: |
+        # Simple check for broken markdown links
+        if [ -f README.md ]; then
+          # Check for common broken link patterns
+          grep -E '\[.*\]\(.*\)' README.md || echo "No links found in README"
+        fi

@@ -1,0 +1,20 @@
+{
+  "timestamp": "2025-09-25T07:40:41Z",
+  "overall": {
+    "percentage": 9,
+    "covered_lines": 7,
+    "total_lines": 77
+  },
+  "files": {
+    "entrypoint.sh": {
+      "percentage": 9,
+      "covered": 4,
+      "total": 43
+    },
+    "run.sh": {
+      "percentage": 8,
+      "covered": 3,
+      "total": 34
+    }
+  }
+}
