@@ -1,0 +1,14 @@
+Task Completed: Shell Script Linting - odoo-18-docker-compose
+Worker: main_55590d49
+Requirements:
+# Task: Shell Script Linting - odoo-18-docker-compose
+
+## Description
+Add ShellCheck linting and fix all issues
+
+## Requirements
+- Run ShellCheck
+- Fix warnings
+- Add error handling
+- Improve portability
+
